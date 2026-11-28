@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>YouTube 四宮格</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body { overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
+    .grid {
+      width: 100vw; height: 100vh; height: 100dvh;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2px; background: #171717;
+    }
+    .player { position: relative; min-width: 0; min-height: 0; background: #000; overflow: hidden; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    .audio-controls {
+      position: fixed; top: 12px; left: 12px; z-index: 5; display: flex;
+      align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px;
+      color: #fff; background: rgb(18 18 18 / 88%); box-shadow: 0 2px 14px #0008;
+      font-size: 14px; backdrop-filter: blur(6px);
+    }
+    .audio-controls button { border: 0; border-radius: 5px; padding: 7px 10px; color: #fff; background: #303030; cursor: pointer; }
+    .audio-controls button:hover { background: #454545; }
+    .audio-controls input { width: clamp(90px, 10vw, 180px); accent-color: #f33; }
+    .audio-controls output { min-width: 3em; color: #ddd; }
+    .fallback {
+      position: absolute; right: 12px; bottom: 12px; z-index: 1;
+      padding: 8px 11px; border-radius: 5px; background: rgb(0 0 0 / 78%);
+      color: #fff; font-size: 14px; line-height: 1.2; text-decoration: none;
+      opacity: 0; transition: opacity .15s ease;
+    }
+    .player:hover .fallback, .fallback:focus-visible { opacity: 1; }
+    .file-warning {
+      min-height: 100dvh; padding: 8vw; display: grid; place-content: center;
+      color: #f4f4f4; background: #111; line-height: 1.65;
+    }
+    .file-warning h1 { margin: 0 0 12px; font-size: clamp(24px, 4vw, 40px); }
+    .file-warning p { max-width: 760px; margin: 8px 0; color: #ccc; }
+    .file-warning a { color: #8ab4f8; }
+    @media (max-width: 700px) {
+      body { overflow: auto; }
+      .grid { height: auto; min-height: 100dvh; grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(56.25vw, 1fr)); }
+      .player { aspect-ratio: 16 / 9; }
+      .fallback { opacity: 1; }
+      .audio-controls { top: 8px; left: 8px; gap: 6px; padding: 7px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="file-warning" id="file-warning" hidden role="alert">
+    <div>
+      <h1>請使用本機啟動檔開啟</h1>
+      <p>目前是以 file:// 直接開啟。YouTube 需要頁面來源資訊，這種開法會造成錯誤 153。</p>
+      <p>請在 Finder 的 outputs 資料夾中雙擊 <strong>open-youtube-quad.command</strong>，讓頁面透過本機網址開啟。</p>
+      <p>也可直接在 YouTube 開啟：
+        <a href="https://www.youtube.com/watch?v=m_dhMSvUCIc" target="_blank" rel="noopener noreferrer">影片 1</a> ·
+        <a href="https://www.youtube.com/watch?v=V1p33hqPrUk" target="_blank" rel="noopener noreferrer">影片 2</a> ·
+        <a href="https://www.youtube.com/watch?v=QWMgO9PlLKs" target="_blank" rel="noopener noreferrer">影片 3</a> ·
+        <a href="https://www.youtube.com/watch?v=4xrLbvS3Ex8" target="_blank" rel="noopener noreferrer">影片 4</a>
+      </p>
+    </div>
+  </section>
+
+  <div class="audio-controls" id="audio-controls" role="group" aria-label="四個影片的同步音量控制">
+    <button id="mute-toggle" type="button" aria-pressed="true">開啟聲音</button>
+    <label for="volume">音量</label>
+    <input id="volume" type="range" min="0" max="100" value="50" aria-label="四個影片的音量">
+    <output id="volume-value" for="volume">50%</output>
+  </div>
+
+  <main class="grid" id="grid" aria-label="YouTube 四宮格播放畫面">
+    <section class="player" data-video-id="m_dhMSvUCIc"><a class="fallback" href="https://www.youtube.com/watch?v=m_dhMSvUCIc" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a></section>
+    <section class="player" data-video-id="V1p33hqPrUk"><a class="fallback" href="https://www.youtube.com/watch?v=V1p33hqPrUk" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a></section>
+    <section class="player" data-video-id="QWMgO9PlLKs"><a class="fallback" href="https://www.youtube.com/watch?v=QWMgO9PlLKs" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a></section>
+    <section class="player" data-video-id="4xrLbvS3Ex8"><a class="fallback" href="https://www.youtube.com/watch?v=4xrLbvS3Ex8" target="_blank" rel="noopener noreferrer">在 YouTube 開啟 ↗</a></section>
+  </main>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const warning = document.getElementById('file-warning');
+    const controls = document.getElementById('audio-controls');
+    const muteToggle = document.getElementById('mute-toggle');
+    const volumeSlider = document.getElementById('volume');
+    const volumeValue = document.getElementById('volume-value');
+    const players = [];
+    let muted = true;
+
+    function updateControls() {
+      muteToggle.textContent = muted ? '開啟聲音' : '全部靜音';
+      muteToggle.setAttribute('aria-pressed', String(muted));
+      volumeValue.value = `${volumeSlider.value}%`;
+      volumeValue.textContent = `${volumeSlider.value}%`;
+      players.forEach(player => {
+        player.setVolume(Number(volumeSlider.value));
+        if (muted) player.mute(); else player.unMute();
+      });
+    }
+
+    muteToggle.addEventListener('click', () => { muted = !muted; updateControls(); });
+    volumeSlider.addEventListener('input', updateControls);
+
+    if (location.protocol === 'file:') {
+      grid.hidden = true;
+      controls.hidden = true;
+      warning.hidden = false;
+    } else {
+      document.querySelectorAll('.player[data-video-id]').forEach((container, index) => {
+        const iframe = document.createElement('iframe');
+        iframe.id = `youtube-player-${index + 1}`;
+        iframe.title = `YouTube 影片 ${index + 1}`;
+        const query = new URLSearchParams({
+          controls: '0', disablekb: '1', fs: '0', modestbranding: '1', rel: '0',
+          enablejsapi: '1', playsinline: '1', origin: location.origin
+        });
+        iframe.src = `https://www.youtube-nocookie.com/embed/${container.dataset.videoId}?${query}`;
+        iframe.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.allowFullscreen = true;
+        container.prepend(iframe);
+      });
+
+      window.onYouTubeIframeAPIReady = () => {
+        document.querySelectorAll('.player iframe').forEach(iframe => {
+          const player = new YT.Player(iframe, {
+            events: { onReady: event => { players.push(event.target); event.target.mute(); updateControls(); } }
+          });
+        });
+      };
+      const api = document.createElement('script');
+      api.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(api);
+    }
+  </script>
+</body>
+</html>
