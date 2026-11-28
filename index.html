@@ -181,7 +181,6 @@
                 players.set(index, event.target);
                 event.target.setVolume(50);
                 event.target.mute();
-                event.target.playVideo();
                 document.querySelector(`.audio-row[data-audio-index="${index}"]`).applyAudio();
               },
               onAutoplayBlocked: () => { status.textContent = '瀏覽器封鎖了自動播放，請在該影片上按播放。'; }
